@@ -4,7 +4,7 @@
 @source "../app.js";
 
 @theme {
-  --font-sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
@@ -47,7 +47,6 @@
   html {
     scroll-behavior: smooth;
     scroll-padding-top: 96px;
-    overflow-x: clip;
     background-color: var(--color-obsidian);
     color: var(--color-ink);
     scrollbar-width: thin;
@@ -57,7 +56,6 @@
 
   body {
     min-height: 100vh;
-    overflow-x: clip;
     background-color: var(--color-obsidian);
     color: var(--color-body);
     font-family: var(--font-sans);
@@ -113,38 +111,6 @@
       transition-duration: 0.01ms !important;
     }
 
-    .marquee-track {
-      animation: none !important;
-      transform: none !important;
-    }
-  }
-}
-
-/* Marquee & Ambient Keyframes */
-@keyframes marquee-left {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-@keyframes marquee-right {
-  0% {
-    transform: translate3d(-50%, 0, 0);
-  }
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes progress-fill {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
   }
 }
 
@@ -266,12 +232,17 @@
     @apply fixed top-0 left-0 right-0 z-[100] border-b border-transparent bg-transparent transition-all duration-500;
   }
 
-  .site-header .header-inner {
-    @apply min-h-[80px] transition-[min-height] duration-300;
+  [data-practice-menu]:not([open]) > div {
+    display: none;
   }
 
-  .site-header.is-scrolled {
-    @apply border-white/12 bg-obsidian/90 shadow-[0_12px_36px_rgba(0,0,0,0.45)] backdrop-blur-xl;
+  .site-header .header-inner {
+    @apply min-h-[80px];
+  }
+
+  .site-header.is-scrolled,
+  .internal-route .site-header {
+    @apply border-white/12 bg-obsidian shadow-[0_12px_36px_rgba(0,0,0,0.45)];
   }
 
   .site-header.is-scrolled .header-inner {
@@ -345,7 +316,7 @@
   }
 
   .mobile-menu {
-    @apply invisible fixed inset-0 z-[300] flex -translate-y-full flex-col bg-obsidian px-5 pb-8 pt-4 text-white transition-[transform,visibility] duration-500 sm:px-8;
+    @apply invisible fixed inset-0 z-[300] flex -translate-y-full flex-col overflow-y-auto overscroll-contain bg-obsidian px-5 pb-8 pt-4 text-white transition-[transform,visibility] duration-500 sm:px-8;
   }
 
   .mobile-menu.open {
@@ -428,59 +399,23 @@
     pointer-events: none;
   }
 
-  /* Collaborated Brands Dual-Row Infinite Marquee (Datasite + AxiomLaw) */
-  .marquee-mask {
-    mask-image: linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);
-  }
-
-  .marquee-track {
-    display: flex;
-    width: max-content;
-    will-change: transform;
-  }
-
-  .marquee-track-left {
-    animation: marquee-left 44s linear infinite;
-  }
-
-  .marquee-track-right {
-    animation: marquee-right 48s linear infinite;
-  }
-
-  .marquee-row:hover .marquee-track {
-    animation-play-state: paused;
-  }
-
   .brand-pill {
-    @apply flex h-16 min-w-[152px] sm:min-w-[176px] items-center justify-center rounded-xl border border-white/12 bg-white/95 px-5 py-3 shadow-[0_6px_20px_rgba(0,0,0,0.22)] transition-all duration-300;
+    @apply flex h-16 min-w-0 items-center justify-center rounded-xl bg-stone px-3 py-2.5;
   }
 
   .brand-pill img {
-    @apply max-h-9 w-auto max-w-[128px] object-contain opacity-85 transition-all duration-300;
-    filter: grayscale(100%) contrast(1.05);
-  }
-
-  .brand-pill:hover {
-    @apply -translate-y-0.5 border-cyan/70;
-  }
-
-  .brand-pill:hover img {
-    opacity: 1;
-    filter: grayscale(0%) contrast(1);
-    transform: scale(1.04);
+    @apply max-h-9 w-auto max-w-full object-contain;
   }
 
   /* Scroll-Triggered Masked Roll-Up Reveals (Datasite data-reveal="roll") */
   .reveal-block {
     opacity: 1;
     transform: translate3d(0, 0, 0);
-    transition: opacity 720ms var(--ease-out-expo), transform 780ms var(--ease-out-expo);
+    transition: transform 420ms var(--ease-out-expo);
   }
 
   .js-ready .reveal-block:not(.is-visible) {
-    opacity: 0;
-    transform: translate3d(0, 26px, 0);
+    transform: translate3d(0, 12px, 0);
   }
 
   .js-ready .reveal-block.is-visible {
@@ -493,27 +428,30 @@
     position: absolute;
     inset: 0;
     opacity: 0;
-    transform: translate3d(0, 22px, 0) scale(0.97);
-    transition: opacity 550ms var(--ease-out-expo), transform 650ms var(--ease-out-expo);
+    transition: opacity 360ms var(--ease-out-expo);
     pointer-events: none;
   }
 
   .practice-stage-slide.is-active {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
     pointer-events: auto;
   }
 
   .practice-step-dot {
-    @apply h-2 w-2 rounded-full bg-ink/25 transition-all duration-300 cursor-pointer;
+    @apply grid size-11 cursor-pointer place-items-center rounded-md;
   }
 
-  .practice-step-dot.is-active {
-    @apply h-8 w-2 bg-cyan-deep;
+  .practice-step-dot::before {
+    content: "";
+    @apply block h-2 w-2 rounded-full bg-muted;
+  }
+
+  .practice-step-dot.is-active::before {
+    @apply h-7 bg-cyan-deep;
   }
 
   .practice-chip {
-    @apply rounded-lg border border-line bg-white px-2.5 py-2 text-xs font-semibold text-body transition-all duration-200 cursor-pointer truncate hover:border-ink hover:text-ink;
+    @apply min-h-11 rounded-lg border border-line bg-white px-2.5 py-2 text-xs font-semibold text-ink transition-[border-color] duration-200 cursor-pointer hover:border-ink;
   }
 
   .practice-chip.is-active,
@@ -525,7 +463,7 @@
 
   /* Tabbed Expertise Directory (AxiomLaw) */
   .dir-tab {
-    @apply relative pb-3.5 text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-muted transition-colors duration-200 cursor-pointer hover:text-ink;
+    @apply relative pb-3.5 text-xs sm:text-sm font-bold tracking-normal text-muted transition-colors duration-200 cursor-pointer hover:text-ink;
   }
 
   .dir-tab.is-active {
@@ -547,41 +485,6 @@
 
   .dir-tab.is-active::after {
     transform: scaleX(1);
-  }
-
-  .directory-clamped {
-    max-height: 270px;
-    overflow: hidden;
-    position: relative;
-  }
-
-  .directory-clamped::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 110px;
-    background: linear-gradient(to bottom, rgba(242, 239, 233, 0), var(--color-stone) 88%);
-    pointer-events: none;
-  }
-
-  .directory-clamped.is-expanded {
-    max-height: 1400px;
-  }
-
-  .directory-clamped.is-expanded::after {
-    display: none;
-  }
-
-  /* Testimonial Progress Bar */
-  .testimonial-progress {
-    transform-origin: left;
-    animation: progress-fill 7s linear forwards;
-  }
-
-  .testimonial-stage:hover .testimonial-progress {
-    animation-play-state: paused;
   }
 
   /* Modal System */
@@ -607,7 +510,7 @@
   }
 
   .field label {
-    @apply text-[0.72rem] font-bold uppercase leading-[1.4] tracking-[0.14em] text-ink;
+    @apply text-[0.72rem] font-bold leading-[1.4] tracking-normal text-ink;
   }
 
   .field input,
@@ -652,7 +555,7 @@
 
   @media (max-width: 767px) {
     .whatsapp-float {
-      @apply fixed right-5 z-[90] flex size-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_8px_24px_rgba(37,211,102,0.42)] transition-all duration-300 hover:scale-105 active:scale-95;
+      @apply fixed right-5 z-[90] flex size-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_8px_24px_rgba(0,0,0,0.28)] transition-all duration-300 hover:scale-105 active:scale-95;
       bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
     }
   }
@@ -739,7 +642,6 @@
 
   .spa-page.is-active {
     display: block;
-    animation: spa-page-in 360ms var(--ease-out-expo);
   }
 
   .nav-link {
@@ -765,16 +667,5 @@
 
   .nav-link.is-active::after {
     transform: scaleX(1);
-  }
-}
-
-@keyframes spa-page-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }

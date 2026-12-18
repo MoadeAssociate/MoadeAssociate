@@ -1,4 +1,4 @@
-/* MOADE Associates — Interface, Scroll Choreography & Interactive Behaviors */
+/* MOADE Associates, Interface, Scroll Choreography & Interactive Behaviors */
 
 (function () {
   'use strict';
@@ -12,7 +12,7 @@
   var spaPages = Array.prototype.slice.call(document.querySelectorAll('.spa-page[data-route]'));
   var navLinks = Array.prototype.slice.call(document.querySelectorAll('[data-nav-route]'));
   var routeTitles = {
-    '/': 'MOADE Associates | Legal + Strategic Advisory in Africa',
+    '/': 'MOADE Associates | Commercial Transactions Firm in Lagos',
     '/services': 'Practice Areas | MOADE Associates',
     '/about': 'About | MOADE Associates',
     '/works': 'Legal Works & Roster | MOADE Associates',
@@ -37,6 +37,7 @@
     if (!raw || raw === '/') return '/';
     if (raw.charAt(0) === '/') {
       var clean = raw.replace(/\/+$/, '') || '/';
+      if (clean.startsWith('/services/')) return '/services';
       return routeTitles[clean] ? clean : '/';
     }
     var mapped = legacyRouteMap[raw.toLowerCase()];
@@ -46,6 +47,7 @@
   function activateRoute(route, shouldScroll) {
     var target = routeTitles[route] ? route : '/';
     currentRoute = target;
+    document.body.classList.toggle('internal-route', target !== '/');
 
     spaPages.forEach(function (page) {
       var active = page.getAttribute('data-route') === target;
@@ -419,6 +421,7 @@
 
   function openMenu() {
     if (!menu) return;
+    menu.hidden = false;
     menu.classList.add('open');
     menu.setAttribute('aria-hidden', 'false');
     if (menuToggle) menuToggle.setAttribute('aria-expanded', 'true');
@@ -428,6 +431,7 @@
   function closeMenu() {
     if (!menu) return;
     menu.classList.remove('open');
+    menu.hidden = true;
     menu.setAttribute('aria-hidden', 'true');
     if (menuToggle) menuToggle.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('menu-open');
@@ -448,26 +452,45 @@
 
   /* 3. Modal System (Search, Join Us, Speak to Lawyer, Privacy, Terms) ------ */
   var activeModal = null;
+  var modalTrigger = null;
+
+  function modalControls(modal) {
+    return Array.prototype.filter.call(
+      modal.querySelectorAll('a[href], button, input, select, textarea, [tabindex]'),
+      function (control) {
+        return !control.disabled && control.tabIndex >= 0 &&
+          control.getAttribute('aria-hidden') !== 'true' && control.getClientRects().length > 0;
+      }
+    );
+  }
 
   function openModal(modalId) {
     var modal = document.getElementById(modalId);
     if (!modal) return;
+    if (!activeModal) modalTrigger = document.activeElement;
     closeMenu();
-    if (activeModal && activeModal !== modal) closeModal(activeModal);
+    if (activeModal && activeModal !== modal) {
+      activeModal.classList.remove('open');
+      activeModal.hidden = true;
+    }
+    modal.hidden = false;
     modal.classList.add('open');
     document.body.classList.add('modal-open');
     activeModal = modal;
-    var firstInput = modal.querySelector('input, textarea, select, button');
-    if (firstInput) firstInput.focus();
+    var firstControl = modal.querySelector('#site-search-input') || modalControls(modal)[0];
+    if (firstControl) firstControl.focus();
   }
 
   function closeModal(modal) {
     if (!modal) modal = activeModal;
     if (!modal) return;
     modal.classList.remove('open');
+    modal.hidden = true;
     activeModal = null;
     if (!document.querySelector('.modal-backdrop.open')) {
       document.body.classList.remove('modal-open');
+      if (modalTrigger && modalTrigger.getClientRects().length) modalTrigger.focus({ preventScroll: true });
+      modalTrigger = null;
     }
   }
 
@@ -491,6 +514,18 @@
   });
 
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab' && activeModal) {
+      var controls = modalControls(activeModal);
+      var first = controls[0];
+      var last = controls[controls.length - 1];
+      if (first && e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (last && !e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
     if (e.key === 'Escape') {
       if (activeModal) closeModal(activeModal);
       if (menu && menu.classList.contains('open')) closeMenu();
@@ -512,74 +547,6 @@
         var text = item.textContent.toLowerCase();
         item.style.display = text.indexOf(query) !== -1 ? '' : 'none';
       });
-    });
-  }
-
-  /* 4. Bidirectional Scroll-Driven Impact Accordion (#impact) --------------- */
-  var impactSection = document.getElementById('impact');
-  var impactAccordion = document.getElementById('impact-accordion');
-  var impactPanels = impactAccordion ? Array.prototype.slice.call(impactAccordion.querySelectorAll('[data-impact-panel]')) : [];
-  var impactDots = Array.prototype.slice.call(document.querySelectorAll('[data-impact-dot]'));
-  var impactReadout = document.getElementById('impact-step-readout');
-  var impactIdx = 0;
-  var impactScrollRaf = null;
-
-  function setImpactPanel(index) {
-    if (!impactPanels.length) return;
-    var nextIdx = Math.max(0, Math.min(impactPanels.length - 1, index));
-    if (nextIdx === impactIdx && impactPanels[nextIdx].classList.contains('is-active')) return;
-    impactIdx = nextIdx;
-
-    impactPanels.forEach(function (panel, i) {
-      var active = i === impactIdx;
-      panel.classList.toggle('is-active', active);
-      panel.setAttribute('aria-expanded', active ? 'true' : 'false');
-    });
-
-    impactDots.forEach(function (dot, i) {
-      var active = i === impactIdx;
-      dot.classList.toggle('w-8', active);
-      dot.classList.toggle('bg-cyan', active);
-      dot.classList.toggle('w-2.5', !active);
-      dot.classList.toggle('bg-white/25', !active);
-    });
-
-    if (impactReadout) {
-      impactReadout.textContent = '0' + (impactIdx + 1) + ' / 0' + impactPanels.length;
-    }
-  }
-
-  function syncImpactFromScroll() {
-    impactScrollRaf = null;
-    if (!impactSection || !impactPanels.length || reducedMotion || currentRoute !== '/') return;
-    if (window.innerWidth < 1024) return;
-    var rect = impactSection.getBoundingClientRect();
-    var scrollable = impactSection.offsetHeight - window.innerHeight;
-    if (scrollable <= 0) return;
-    var progress = Math.max(0, Math.min(1, -rect.top / scrollable));
-    var targetIdx = Math.min(impactPanels.length - 1, Math.floor(progress * impactPanels.length));
-    setImpactPanel(targetIdx);
-  }
-
-  if (impactSection && impactPanels.length) {
-    window.addEventListener('scroll', function () {
-      if (impactScrollRaf === null) {
-        impactScrollRaf = window.requestAnimationFrame(syncImpactFromScroll);
-      }
-    }, { passive: true });
-
-    impactPanels.forEach(function (panel, i) {
-      panel.addEventListener('click', function () { setImpactPanel(i); });
-      panel.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          setImpactPanel(i);
-        }
-      });
-    });
-
-    impactDots.forEach(function (dot, i) {
-      dot.addEventListener('click', function () { setImpactPanel(i); });
     });
   }
 
@@ -645,66 +612,55 @@
   /* 7. Interactive 5-Step Practice Showcase (Datasite "Close the gaps") ----- */
   var practices = [
     {
-      num: '01 / 05',
-      tag: 'Corporate',
-      title: 'Corporate & Commercial Law',
-      desc: 'Foundational business structuring, transaction advisory, and commercial governance tailored for high-growth African enterprises.',
-      items: [
-        'Business Structuring & Incorporation',
-        'Transaction Advisory',
-        'Contract Drafting & Negotiation',
-        'Corporate Governance',
-        'Regulatory Compliance'
+      "num": "01 / 04",
+      "tag": "Corporate",
+      "title": "Corporate & Commercial Transactions",
+      "desc": "We structure companies and document the deals they run on, with the governance and compliance systems that keep them standing.",
+      "items": [
+        "Business structuring and incorporation",
+        "transaction advisory",
+        "contract drafting and negotiation",
+        "corporate governance",
+        "regulatory and data protection compliance (NDPA 2023)",
+        "risk audits and compliance reviews"
       ]
     },
     {
-      num: '02 / 05',
-      tag: 'Startups & Scaleups',
-      title: 'Startups & Entrepreneurship Support',
-      desc: 'Starting right matters. We provide early-stage founders and growing ventures with legal and strategic architecture to turn ideas into enduring enterprises.',
-      items: [
-        'Founders’ Agreements & Vesting',
-        'Share Structuring & Cap Tables',
-        'Investment Readiness & Due Diligence',
-        'IP Assignment & Licensing',
-        'Accelerator Compliance Frameworks'
+      "num": "02 / 04",
+      "tag": "Real Estate",
+      "title": "Real Estate & Infrastructure",
+      "desc": "We act for developers, buyers and project companies from title due diligence to signed contracts, on residential developments, property purchases and infrastructure bids.",
+      "items": [
+        "Property acquisitions and title due diligence",
+        "title documentation and ratification",
+        "development, construction and shell works contracts",
+        "commercial and residential leases",
+        "documentation for infrastructure and energy project bids"
       ]
     },
     {
-      num: '03 / 05',
-      tag: 'Entertainment & IP',
-      title: 'Entertainment Law & Creative IP Strategy',
-      desc: 'Strategic rights protection and commercial dealmaking for artists, record labels, film studios, and culture-shaping creative brands.',
-      items: [
-        'Entertainment Law & Talent Representation',
-        'Copyrights, Trademarks & Licensing',
-        'Content Distribution & Monetization',
-        'IP Portfolio Strategy & Structures',
-        'Record Label Set-Up & Operations'
+      "num": "03 / 04",
+      "tag": "Creative IP",
+      "title": "Entertainment & Creative IP",
+      "desc": "We protect creative work and structure the businesses behind it, from artist agreements and licensing to label set-up.",
+      "items": [
+        "Copyrights, trademarks and licensing",
+        "artist and talent agreements",
+        "content distribution and monetisation",
+        "record label and studio structuring",
+        "IP portfolio strategy"
       ]
     },
     {
-      num: '04 / 05',
-      tag: 'Dispute Resolution',
-      title: 'Dispute Resolution & Risk Management',
-      desc: 'Proactive risk audits and pragmatic dispute strategy designed to protect commercial relationships and resolve conflicts efficiently.',
-      items: [
-        'Commercial Dispute Resolution',
-        'Mediation & Arbitration',
-        'Employment & Contractual Disputes',
-        'Risk Audits & Compliance Reviews'
-      ]
-    },
-    {
-      num: '05 / 05',
-      tag: 'Training & Advisory',
-      title: 'Training, Advisory & Capacity Building',
-      desc: 'Executive legal workshops and structured governance training equipping founders, SMEs, and impact teams to operate with confidence.',
-      items: [
-        'Legal Training for Entrepreneurs & SMEs',
-        'Compliance & Ethics Workshops',
-        'Strategic Advisory for Business Programs',
-        'Capacity Building for Creative & Impact Projects'
+      "num": "04 / 04",
+      "tag": "Startups",
+      "title": "Startups & Venture",
+      "desc": "We take founders from incorporation to investment readiness, with shareholder arrangements built to last.",
+      "items": [
+        "Founders&#x27; agreements and cap tables",
+        "investment readiness",
+        "due diligence",
+        "compliance frameworks for growth"
       ]
     }
   ];
@@ -741,12 +697,31 @@
 
     pDots.forEach(function (dot, i) {
       dot.classList.toggle('is-active', i === practiceIdx);
+      dot.setAttribute('aria-pressed', String(i === practiceIdx));
     });
 
     pChips.forEach(function (chip, i) {
       chip.classList.toggle('is-active', i === practiceIdx);
+      chip.setAttribute('aria-pressed', String(i === practiceIdx));
     });
   }
+
+  function syncPracticeFromHash() {
+    var practiceRoutes = ['corporate', 'real-estate', 'creative-ip', 'startups'];
+    var selected = window.location.hash.match(/^#\/services\/([^/]+)\/?$/);
+    var index = selected ? practiceRoutes.indexOf(selected[1]) : -1;
+    if (index >= 0) setPractice(index);
+  }
+
+  window.addEventListener('hashchange', syncPracticeFromHash);
+  syncPracticeFromHash();
+
+  document.querySelectorAll('[data-practice-menu] a').forEach(function (link) {
+    link.addEventListener('click', function () {
+      link.closest('details').open = false;
+      syncPracticeFromHash();
+    });
+  });
 
   if (pPrev) pPrev.addEventListener('click', function () { setPractice(practiceIdx - 1); });
   if (pNext) pNext.addEventListener('click', function () { setPractice(practiceIdx + 1); });
@@ -775,34 +750,31 @@
     });
   });
 
-  var dirClamp = document.getElementById('directory-clamp');
-  var dirExpandBtn = document.getElementById('directory-expand-btn');
-  if (dirClamp && dirExpandBtn) {
-    dirExpandBtn.addEventListener('click', function () {
-      var expanded = dirClamp.classList.toggle('is-expanded');
-      dirExpandBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-      var label = dirExpandBtn.querySelector('span');
-      var icon = dirExpandBtn.querySelector('svg');
-      if (label) label.textContent = expanded ? 'Show less' : 'View all capabilities';
-      if (icon) icon.style.transform = expanded ? 'rotate(180deg)' : '';
-    });
-  }
-
-  /* 9. Testimonial Stage (All 16 Verbatim Client Testimonials) -------------- */
+  /* 9. Testimonial Stage (Client Testimonials) -------------- */
   var testimonials = [
     {
+      sector: 'Corporate',
       author: 'Mr Tunde “TNT” Moriolari',
-      role: 'Managing Director & Entrepreneur — Multi-Business Portfolio',
+      role: 'Managing Director & Entrepreneur, Multi-Business Portfolio',
       mono: 'TNT',
       quote: 'Working with MOADE Associates has been a great experience. From business registration and contract reviews to transaction negotiations and general legal support across our businesses, you and the team have been reliable, professional, and thorough. I appreciate having a team that understands our needs and provides the right guidance whenever we need it. Thank you so much.'
     },
     {
+      sector: 'Real Estate',
+      author: 'Elara Development Company Limited',
+      role: 'Real Estate & Infrastructure Development',
+      logo: 'assets/images/logo-elara.png',
+      quote: 'Our company has worked with Moade Associates for several years, and their expertise in real estate law has been invaluable. They are highly competent, professional, and consistently deliver effective legal support. Their deep understanding of the real estate sector and proactive approach make them an essential partner in our projects.'
+    },
+    {
+      sector: 'Corporate',
       author: 'Mr Wang',
-      role: 'Private Client & Principal — 2-Year Strategic Legal Retainer',
+      role: 'Private Client & Principal, 2-Year Strategic Legal Retainer',
       mono: 'MW',
       quote: 'I have worked with Moade Associates for about 2 years now; their service is professional, and they are always willing to provide additional advisory outside their scope of work. The quality of their actual work is exceptional as well with a listening ear to their clients to provide flexible agreements that can help further their business. I consider myself safe and protected with Moade by my side.'
     },
     {
+      sector: 'Entertainment',
       author: 'Oreoluwa Oluwatobi',
       role: 'The Yellow Oak · Iconic Stuff · Middle Men Publishing · Ashtag',
       logo: 'assets/images/logo-yellow-oak.png',
@@ -810,80 +782,86 @@
       quote: 'I think working with your team has blown away my expectations, you guys have made us very comfortable with details & ensured ease of understanding complex issues.'
     },
     {
+      sector: 'Entertainment',
       author: 'Street Church',
       role: 'Creative Ministry & Youth Culture Community',
       logo: 'assets/images/logo-street-church.png',
-      quote: 'Moade Associates understands creative vision and mission-driven initiatives. Their counsel gives our community the legal confidence to produce culture-shifting events, content, and partnerships across Africa.'
+      quote: 'Moade Associates understands creative vision and mission-driven initiatives. Their counsel gives our community the legal confidence to produce culture-shifting events, content, and partnerships in Lagos, Nigeria.'
     },
     {
+      sector: 'Entertainment',
       author: 'RD Studios / Prinda',
       role: 'Film, Television & Creative Production Studios',
       logo: 'assets/images/logo-rd-studios.png',
       quote: 'Exceptional legal precision in production agreements, IP management, and talent structures. Moade Associates provides invaluable advisory that keeps our studio protected and poised for scale.'
     },
     {
+      sector: 'Entertainment',
       author: 'Iconic Stuff Team',
       role: 'Lifestyle, Apparel & Creative Brand',
       logo: 'assets/images/logo-iconic-stuff.png',
       quote: 'Moade Associates has guided our branding, commercial agreements, and vendor partnerships with absolute diligence and creative understanding.'
     },
     {
+      sector: 'Entertainment',
       author: 'Gaise Baba',
       role: 'Recording & Performing Artist, Cultural Leader',
       logo: 'assets/images/gaise-baba-logo.png',
       quote: 'Working with MOADE Associates has been one of the most defining decisions for my organization. Their support goes far beyond legal services, they bring clarity, structure, and strategic insight into every conversation. They understand the heart of my work, the purpose behind it, and the vision ahead. Whether it’s navigating complex agreements, shaping long-term strategy, or managing partnerships, MOADE Associates consistently delivers excellence with sincerity, depth, and precision. What I appreciate most is their ability to simplify complexity without reducing meaning, to protect my interests without stifling creativity, and to advise with both legal mastery and spiritual intelligence. MOADE Associates has become more than a legal partner; they are a trusted counsel and an essential part of how we build, grow, and move with integrity.'
     },
     {
+      sector: 'Entertainment',
       author: 'Igwe Nancy',
-      role: 'Label Manager — BME Records',
+      role: 'Label Manager, BME Records',
       logo: 'assets/images/logo-bme-hd.png',
       quote: 'At BME Records, we all want to express our sincere gratitude to Moade Associates for the exceptional work they have been doing. Working with Moade Associates has been nothing short of exceptional. Their professionalism, attention to detail, and deep understanding of the entertainment and business landscape have been invaluable to BME Records. From contract drafting to strategic legal advisory, their team has consistently demonstrated a high level of expertise and dedication. We consider them a trusted partner in our growth and operations. As someone who oversees multiple creative and business projects, I have found your guidance both reassuring and insightful. Your ability to simplify complex legal matters while prioritizing your clients’ best interests truly sets you apart. I am deeply grateful for your consistent professionalism and the peace of mind that your legal company provides.'
     },
     {
+      sector: 'Entertainment',
       author: 'Artcation Leadership',
       role: 'Creative Enterprise & Brand Development',
       logo: 'assets/images/logo-artcation.png',
       quote: 'Working with MOADE Associates has been one of the most seamless parts of building Artcation. From trademark registration to drafting partnership agreements, their attention to detail and understanding of creative businesses gave us the confidence to grow our brand the right way. They didn’t just handle the legalities, they understood our vision and helped protect it. Every document, every clause reflected the same care we put into our art. Having them on our side has been instrumental in shaping Artcation into the credible, future-ready brand it’s becoming.'
     },
     {
-      author: 'Elara Development Company Limited',
-      role: 'Real Estate & Infrastructure Development',
-      logo: 'assets/images/logo-elara.png',
-      quote: 'Our company has worked with Moade Associates for several years, and their expertise in real estate law has been invaluable. They are highly competent, professional, and consistently deliver effective legal support. Their deep understanding of the real estate sector and proactive approach make them an essential partner in our projects.'
-    },
-    {
+      sector: 'Corporate',
       author: 'Cloudtoch Integrations',
       role: 'Smart Infrastructure & Technology',
       logo: 'assets/images/logo-cloudtoch.jpg',
       quote: 'Working with MOADE Associates has been a wonderful experience. As we are expanding, we need a reliable legal team. With Moade’s level of professionalism and how you handle our business, we have no doubts that we will be working with you for years to come. Thank you.'
     },
     {
+      sector: 'Entertainment',
       author: 'Cobalt Media Group',
       role: 'Entertainment & Media Production',
       logo: 'assets/images/logo-cobolt.jpg',
       quote: 'Moade & Associates provided top-notch legal and advisory services for our project. Their expertise and dedication gave us absolute peace of mind throughout our legal and commercial affairs.'
     },
     {
+      sector: 'Startups',
       author: 'Squared Lab',
       role: 'Venture Studio & Digital Acceleration',
       logo: 'assets/images/logo-squaredlab.jpg',
       quote: 'Their strategic support in corporate governance, contracts, and venture structuring made our business expansion seamless and legally robust.'
     },
     {
+      sector: 'Startups',
       author: 'Numio Technology',
       role: 'Fintech & Product Innovation',
       logo: 'assets/images/logo-numio.jpg',
       quote: 'Exceptional clarity, responsiveness, and genuine commercial insight in tech compliance and cross-border commercial strategy.'
     },
     {
+      sector: 'Corporate',
       author: 'Ahava Living',
       role: 'Hospitality & Lifestyle Brand',
       logo: 'assets/images/logo-ahava.jpg',
       quote: 'A trustworthy partner who brings diligence and proactive foresight to every agreement. Highly dependable and strategic counsel.'
     },
     {
+      sector: 'Corporate',
       author: 'Mrs Praise',
-      role: 'Principal & Executive — Eureka',
+      role: 'Principal & Executive, Eureka',
       mono: 'PE',
       quote: 'I didn’t really understand the absolute need to have a lawyer and how much ease that decision could bring until that first call with MOADE Associates. I cannot overemphasise how important it is to have a team of seasoned lawyers handling your affairs. I don’t worry about so many things once I speak to MOADE Associates about my ventures. They provide sound counsel and quality documents. The Managing Partner, MJ, has wisdom that goes beyond just representing your legal interests; she also demonstrates a high level of intelligence in ensuring that a client has a cordial relationship with whoever they’re working with. Apart from the efficiency and urgency with which the team delivers on requests, I just couldn’t help but notice how each client is treated with respect. Every client is a big deal to them, and I get that sense every time I engage them.'
     }
@@ -895,100 +873,51 @@
   var roleEl = document.getElementById('t-role');
   var logoEl = document.getElementById('t-logo');
   var monoEl = document.getElementById('t-mono');
-  var countEl = document.getElementById('t-count');
-  var cardEl = document.getElementById('testimonial-card');
-  var progressEl = document.getElementById('t-progress');
-  var autoSlideTimer = null;
-
-  function pad(n) {
-    return (n < 10 ? '0' : '') + n;
-  }
-
-  function resetProgressBar() {
-    if (!progressEl || reducedMotion) return;
-    progressEl.style.animation = 'none';
-    void progressEl.offsetWidth;
-    progressEl.style.animation = '';
-  }
-
+  var sectorEl = document.getElementById('t-sector');
   function renderTestimonial(idx) {
     if (!quoteEl || !authorEl || !roleEl) return;
     currentIndex = (idx + testimonials.length) % testimonials.length;
     var item = testimonials[currentIndex];
 
-    if (cardEl && !reducedMotion) {
-      cardEl.style.opacity = '0.45';
-      cardEl.style.transform = 'translateY(6px)';
+    quoteEl.textContent = '“' + item.quote + '”';
+    authorEl.textContent = item.author;
+    roleEl.textContent = item.role;
+
+    if (monoEl && logoEl) {
+      if (item.logo) {
+        logoEl.src = item.logo;
+        logoEl.alt = item.author;
+        logoEl.style.display = '';
+        monoEl.style.display = 'none';
+      } else {
+        monoEl.textContent = item.mono || '';
+        monoEl.style.display = '';
+        logoEl.style.display = 'none';
+      }
     }
 
-    setTimeout(function () {
-      quoteEl.textContent = '“' + item.quote + '”';
-      authorEl.textContent = item.author;
-      roleEl.textContent = item.role;
-
-      if (monoEl && logoEl) {
-        if (item.logo) {
-          logoEl.src = item.logo;
-          logoEl.alt = item.author;
-          logoEl.style.display = '';
-          monoEl.style.display = 'none';
-        } else {
-          monoEl.textContent = item.mono || '';
-          monoEl.style.display = '';
-          logoEl.style.display = 'none';
-        }
+    var badgesEl = document.getElementById('t-badges');
+    if (badgesEl) {
+      if (item.badges && item.badges.length) {
+        badgesEl.innerHTML = '<span class="font-mono text-[0.65rem] uppercase tracking-wider text-on-dark-muted mr-1">Brands:</span>' + item.badges.map(function (b) {
+          return '<img src="' + b + '" class="size-7 rounded-full border border-white/20 bg-white p-0.5 object-contain" alt="Affiliated Brand">';
+        }).join('');
+        badgesEl.style.display = 'flex';
+      } else {
+        badgesEl.innerHTML = '';
+        badgesEl.style.display = 'none';
       }
-
-      var badgesEl = document.getElementById('t-badges');
-      if (badgesEl) {
-        if (item.badges && item.badges.length) {
-          badgesEl.innerHTML = '<span class="font-mono text-[0.65rem] uppercase tracking-wider text-on-dark-muted mr-1">Brands:</span>' + item.badges.map(function (b) {
-            return '<img src="' + b + '" class="size-7 rounded-full border border-white/20 bg-white p-0.5 object-contain" alt="Affiliated Brand">';
-          }).join('');
-          badgesEl.style.display = 'flex';
-        } else {
-          badgesEl.innerHTML = '';
-          badgesEl.style.display = 'none';
-        }
-      }
-
-      if (countEl) countEl.textContent = pad(currentIndex + 1) + ' / ' + pad(testimonials.length);
-      resetProgressBar();
-
-      if (cardEl) {
-        cardEl.style.opacity = '1';
-        cardEl.style.transform = 'translateY(0)';
-      }
-    }, reducedMotion ? 0 : 140);
-  }
-
-  function stopAutoSlide() {
-    if (autoSlideTimer) {
-      clearInterval(autoSlideTimer);
-      autoSlideTimer = null;
     }
-  }
 
-  function startAutoSlide() {
-    if (reducedMotion) return;
-    stopAutoSlide();
-    autoSlideTimer = setInterval(function () {
-      if (!document.hidden) renderTestimonial(currentIndex + 1);
-    }, 7000);
+    if (sectorEl) sectorEl.textContent = item.sector;
   }
 
   var prevBtn = document.getElementById('testimonial-prev');
   var nextBtn = document.getElementById('testimonial-next');
-  if (prevBtn) prevBtn.addEventListener('click', function () { renderTestimonial(currentIndex - 1); startAutoSlide(); });
-  if (nextBtn) nextBtn.addEventListener('click', function () { renderTestimonial(currentIndex + 1); startAutoSlide(); });
-
-  if (cardEl) {
-    cardEl.addEventListener('mouseenter', stopAutoSlide);
-    cardEl.addEventListener('mouseleave', startAutoSlide);
-  }
+  if (prevBtn) prevBtn.addEventListener('click', function () { renderTestimonial(currentIndex - 1); });
+  if (nextBtn) nextBtn.addEventListener('click', function () { renderTestimonial(currentIndex + 1); });
 
   renderTestimonial(0);
-  startAutoSlide();
 
   /* 10. Form Dispatch Helpers ----------------------------------------------- */
   var MAX_CV_BYTES = 3 * 1024 * 1024;
@@ -1047,7 +976,7 @@
       '?subject=' + encodeURIComponent(subject) +
       '&body=' + encodeURIComponent(bodyText);
     setStatus(statusEl,
-      'Dispatch could not complete — email service may still be connecting. ' +
+      'Dispatch could not complete, email service may still be connecting. ' +
       '<a class="underline font-bold" href="' + link + '">Tap here to open your email app instead</a>.', true);
   }
 
@@ -1091,7 +1020,7 @@
           if (res.ok) {
             cForm.reset();
             setStatus(cStatus,
-              '<span class="text-cyan-deep font-bold">Sent.</span> Your message is now with our team at <strong>admin@moadeassociates.com</strong> — we respond within 24 business hours.');
+              '<span class="text-cyan-deep font-bold">Sent.</span> Your message is now with our team at <strong>admin@moadeassociates.com</strong>, we respond within 24 business hours.');
           } else {
             mailtoFallback(cStatus, 'admin@moadeassociates.com',
               '[Consultation Request] ' + data.subject,
@@ -1147,7 +1076,7 @@
           if (res.ok) {
             spkForm.reset();
             setStatus(spkStatus,
-              '<span class="text-cyan-deep font-bold">Sent.</span> Your request is with our managing counsel at <strong>admin@moadeassociates.com</strong> — a member of the team will reach out promptly.');
+              '<span class="text-cyan-deep font-bold">Sent.</span> Your request is with our managing counsel at <strong>admin@moadeassociates.com</strong>, a member of the team will reach out promptly.');
           } else {
             mailtoFallback(spkStatus, 'admin@moadeassociates.com',
               '[Speak to a Lawyer] ' + data.subject,
@@ -1181,7 +1110,7 @@
       e.preventDefault();
       var submitBtn = empForm.querySelector('button[type="submit"]');
       var resumeInput = document.getElementById('emp-resume');
-      var data = buildBody(empForm, ['firstName', 'lastName', 'email', 'phone', 'address', 'position', 'notes']);
+      var data = buildBody(empForm, ['firstName', 'lastName', 'email', 'phone', 'address', 'position', 'practice', 'notes']);
       data.type = 'employment';
 
       if (!data.firstName || !data.lastName || !data.email || !data.phone || !data.address || !data.position) {
@@ -1210,22 +1139,22 @@
             if (res.ok) {
               empForm.reset();
               setStatus(empStatus,
-                '<span class="text-cyan-deep font-bold">Application submitted.</span> Thank you — your details' +
+                '<span class="text-cyan-deep font-bold">Application submitted.</span> Thank you, your details' +
                 (attachment ? ' and CV ' + attachment.filename : '') +
                 ' are now with our recruitment team at <strong>eamoade@gmail.com</strong>.');
             } else if (res.body && res.body.message && res.body.message.indexOf('3 MB') !== -1) {
               setStatus(empStatus, res.body.message, true);
             } else {
               mailtoFallback(empStatus, 'eamoade@gmail.com',
-                'Application for Employment — ' + data.firstName + ' ' + data.lastName,
-                'Position: ' + data.position + '\nEmail: ' + data.email + '\nPhone: ' + data.phone + '\nPlease find my CV attached to this email.');
+                'Application for Employment, ' + data.firstName + ' ' + data.lastName,
+                'Position: ' + data.position + (data.practice ? '\nPractice interest: ' + data.practice : '') + '\nEmail: ' + data.email + '\nPhone: ' + data.phone + '\nPlease find my CV attached to this email.');
             }
           });
       })
         .catch(function () {
           mailtoFallback(empStatus, 'eamoade@gmail.com',
-            'Application for Employment — ' + data.firstName + ' ' + data.lastName,
-            'Position: ' + data.position + '\nEmail: ' + data.email + '\nPhone: ' + data.phone + '\nPlease find my CV attached to this email.');
+            'Application for Employment, ' + data.firstName + ' ' + data.lastName,
+            'Position: ' + data.position + (data.practice ? '\nPractice interest: ' + data.practice : '') + '\nEmail: ' + data.email + '\nPhone: ' + data.phone + '\nPlease find my CV attached to this email.');
         })
         .finally(function () { setSubmitting(empForm, submitBtn, false); });
     });
