@@ -1,4 +1,4 @@
-/* MOADE Associates — form dispatch (Vercel Node serverless function)
+/* MOADE Associates, form dispatch (Vercel Node serverless function)
  *
  * Routes browser form submissions to email via the Resend API.
  * Configure on Vercel: Project Settings → Environment Variables → RESEND_API_KEY.
@@ -69,7 +69,7 @@ export default async function handler(req, res) {
 
   let subject = SUBJECT_PREFIX[type];
   if (type === 'employment') {
-    subject += ' — ' + String(body.position || '') + ' — ' + String(body.firstName || '') + ' ' + String(body.lastName || '');
+    subject += ', ' + String(body.position || '') + ', ' + String(body.firstName || '') + ' ' + String(body.lastName || '');
   } else if (body.subject) {
     subject += ' ' + String(body.subject);
   }
@@ -149,7 +149,7 @@ function formatFields(type, body) {
   if (type === 'consult') {
     required(type, body, ['name', 'email', 'subject', 'message']);
     return [
-      'Client Consultation Request — MOADE Associates',
+      'Client Consultation Request, MOADE Associates',
       '',
       'Name: ' + clean(body.name),
       'Email: ' + clean(body.email),
@@ -166,7 +166,7 @@ function formatFields(type, body) {
   if (type === 'speak') {
     required(type, body, ['name', 'email', 'subject', 'body']);
     return [
-      'Speak to a Lawyer Request — MOADE Associates',
+      'Speak to a Lawyer Request, MOADE Associates',
       '',
       'From: ' + clean(body.name) + ' (' + clean(body.email) + ')',
       'Phone: ' + clean(body.phone),
@@ -182,7 +182,7 @@ function formatFields(type, body) {
   // employment
   required(type, body, ['firstName', 'lastName', 'email', 'phone', 'address', 'position']);
   return [
-    'APPLICATION FOR EMPLOYMENT — MOADE Associates',
+    'APPLICATION FOR EMPLOYMENT, MOADE Associates',
     '',
     'CANDIDATE DETAILS:',
     'First Name: ' + clean(body.firstName),
@@ -191,9 +191,10 @@ function formatFields(type, body) {
     'Phone Number: ' + clean(body.phone),
     'Current Address: ' + clean(body.address),
     'Position Applied For: ' + clean(body.position),
+    ...(body.practice ? ['Practice Interest: ' + clean(body.practice)] : []),
     '',
     'APPLICATION UPLOADS:',
-    'Resume / CV: ' + (body.attachment && body.attachment.filename ? sanitizeFilename(body.attachment.filename) : '(not attached — candidate did not include one)'),
+    'Resume / CV: ' + (body.attachment && body.attachment.filename ? sanitizeFilename(body.attachment.filename) : '(not attached, candidate did not include one)'),
     '',
     'Statement of Interest:',
     clean(body.notes),
