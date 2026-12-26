@@ -42,7 +42,38 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="image" href="assets/images/hero-moade-architecture-opt.jpg" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="dist/styles.css">
+  <link rel="stylesheet" href="dist/styles.0d0ec8c4b1f9.css">
+
+  <!-- Progressive enhancement: SPA routing + desktop intro only when app.js confirms ready -->
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('js-spa');
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      var slow = !!(conn && (conn.saveData || /^(slow-2g|2g)$/.test((conn.effectiveType || '').toLowerCase())));
+      var armIntro = window.innerWidth >= 768 && !reduce && !slow;
+      if (armIntro) root.classList.add('js-intro-armed');
+      setTimeout(function () {
+        if (root.hasAttribute('data-app-ready')) return;
+        root.classList.remove('js-spa');
+        if (!armIntro) return;
+        root.classList.remove('js-intro-armed');
+        root.setAttribute('data-intro-aborted', 'true');
+        ['opening-stage', 'site-header', 'opening-spacer'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (!el) return;
+          el.style.opacity = '';
+          el.style.visibility = '';
+          el.style.pointerEvents = '';
+          el.style.transform = '';
+          el.style.display = '';
+        });
+        var hdr = document.getElementById('site-header');
+        if (hdr) hdr.classList.remove('is-hidden-for-intro');
+      }, 2000);
+    })();
+  </script>
 
   <!-- Schema.org Structured Data -->
   <script type="application/ld+json">
@@ -110,7 +141,7 @@
   <audio id="brand-audio" src="assets/media/moade-fanfare.mp3?v=2" preload="none"></audio>
 
   <!-- MEDIUM & DESKTOP FULL-SCREEN SCROLL-ANIMATED MOADE OPENING OVERLAY (Lazy data-src: 0 Bytes On Mobile) -->
-  <div class="opening-stage hidden md:flex items-center justify-center overflow-hidden" id="opening-stage" aria-label="MOADE Associates brand reveal">
+  <div class="opening-stage items-center justify-center overflow-hidden" id="opening-stage" aria-label="MOADE Associates brand reveal">
     <div class="opening-stage-inner relative h-full w-full" id="opening-stage-inner">
       <video
         id="opening-brand-video"
@@ -236,7 +267,7 @@
     <!-- =================================================================== -->
     <div class="spa-page is-active" data-route="/">
       <!-- Exact 340px Scroll Dissolve Runway (Hero Lands At y=0 With Zero Black Gap) -->
-      <div class="hidden md:block h-[340px] bg-[#030B0D]" id="opening-spacer" aria-hidden="true"></div>
+      <div class="h-[340px] bg-[#030B0D]" id="opening-spacer" aria-hidden="true"></div>
 
       <!-- ARCHITECTURAL HERO (100% Match To Attached Reference Design) -->
       <section class="relative overflow-hidden bg-[#030B0D] text-on-dark min-h-[92vh] flex flex-col justify-between pt-28 sm:pt-32 lg:pt-36 pb-16 sm:pb-20" id="top">

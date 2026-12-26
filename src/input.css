@@ -256,12 +256,28 @@
   }
 
   /* Medium & Desktop Full-Screen Scroll-Animated Opening Overlay (Zero Gap) */
+  /* Inert unless JS arms it: no full-screen blackout when JS is blocked or fails */
   .opening-stage {
+    display: none;
     position: fixed;
     inset: 0;
     z-index: 95;
     background-color: #030B0D;
     will-change: opacity;
+  }
+
+  #opening-spacer {
+    display: none;
+  }
+
+  @media (min-width: 768px) {
+    .js-intro-armed .opening-stage {
+      display: flex;
+    }
+
+    .js-intro-armed #opening-spacer {
+      display: block;
+    }
   }
 
   .opening-stage-inner {
@@ -414,11 +430,11 @@
     transition: transform 420ms var(--ease-out-expo);
   }
 
-  .js-ready .reveal-block:not(.is-visible) {
+  .js-reveal-ready .reveal-block:not(.is-visible) {
     transform: translate3d(0, 12px, 0);
   }
 
-  .js-ready .reveal-block.is-visible {
+  .js-reveal-ready .reveal-block.is-visible {
     opacity: 1;
     transform: translate3d(0, 0, 0);
   }
@@ -636,11 +652,16 @@
   }
 
   /* Multi-Page SPA View Visibility & Transition */
+  /* Default visible so all routes render if app.js fails, is blocked, or is delayed */
   .spa-page {
+    display: block;
+  }
+
+  .js-spa .spa-page {
     display: none;
   }
 
-  .spa-page.is-active {
+  .js-spa .spa-page.is-active {
     display: block;
   }
 
@@ -667,5 +688,20 @@
 
   .nav-link.is-active::after {
     transform: scaleX(1);
+  }
+}
+
+/* Coarse-pointer touch targets: keep links and controls >= 44px tall on phones */
+@media (pointer: coarse) {
+  .arrow-trigger,
+  .cinema-tab,
+  .spa-page .btn,
+  .spa-page.is-active a.text-sm {
+    min-height: 44px;
+  }
+
+  .arrow-trigger,
+  .cinema-tab {
+    align-items: center;
   }
 }

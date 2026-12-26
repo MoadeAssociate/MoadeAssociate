@@ -4,9 +4,6 @@
   'use strict';
 
   var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!reducedMotion) {
-    document.documentElement.classList.add('js-ready');
-  }
 
   /* 00. Multi-Page Hash SPA Router ------------------------------------------ */
   var spaPages = Array.prototype.slice.call(document.querySelectorAll('.spa-page[data-route]'));
@@ -47,6 +44,7 @@
   function activateRoute(route, shouldScroll) {
     var target = routeTitles[route] ? route : '/';
     currentRoute = target;
+    document.documentElement.classList.add('js-spa');
     document.body.classList.toggle('internal-route', target !== '/');
 
     spaPages.forEach(function (page) {
@@ -118,7 +116,7 @@
   }
 
   function isOpeningActive() {
-    return !!(openingStage && currentRoute === '/' && window.innerWidth >= 768 && !reducedMotion && !isSlowOrSaveData());
+    return !!(openingStage && currentRoute === '/' && window.innerWidth >= 768 && !reducedMotion && !isSlowOrSaveData() && !document.documentElement.hasAttribute('data-intro-aborted'));
   }
 
   function showOpeningScrollCue() {
@@ -314,6 +312,9 @@
     window.addEventListener('resize', syncOpeningStage, { passive: true });
     window.addEventListener('hashchange', syncOpeningStage);
     syncOpeningStage();
+    if (isOpeningActive()) document.documentElement.classList.add('js-intro-armed');
+    document.documentElement.setAttribute('data-intro-ready', 'true');
+    document.documentElement.setAttribute('data-app-ready', 'true');
   }
 
   /* Cinema Switcher (#videos) */
@@ -553,18 +554,25 @@
   /* 5. Scroll-Triggered Masked Reveals (Datasite Roll-Up) ------------------- */
   var revealEls = Array.prototype.slice.call(document.querySelectorAll('.reveal-block'));
   if (revealEls.length > 0 && !reducedMotion && 'IntersectionObserver' in window) {
-    var revealObserver = new IntersectionObserver(function (entries, obs) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          obs.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    try {
+      var revealObserver = new IntersectionObserver(function (entries, obs) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
 
-    revealEls.forEach(function (el) {
-      revealObserver.observe(el);
-    });
+      revealEls.forEach(function (el) {
+        revealObserver.observe(el);
+      });
+      document.documentElement.classList.add('js-reveal-ready');
+    } catch (e) {
+      revealEls.forEach(function (el) {
+        el.classList.add('is-visible');
+      });
+    }
   } else {
     revealEls.forEach(function (el) {
       el.classList.add('is-visible');
